@@ -1,5 +1,9 @@
 name: Release probe
-on: [release, pull_request, workflow_dispatch]
+on:
+  release:
+    types: [published]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 
