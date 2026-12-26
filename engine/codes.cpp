@@ -27,7 +27,8 @@ extern "C" API int moi_codes_make(int format, const Byte* text, int length, int 
         int w = image.width(), h = image.height();
         if (w < 1 || h < 1 || w > cap/h) return 0;
         for (int y = 0; y < h; ++y)
-            for (int x = 0; x < w; ++x) out[y*w+x] = *image.data(x,y) != 0;
+            // symbol() is a luminance image. Zero marks a dark module.
+            for (int x = 0; x < w; ++x) out[y*w+x] = *image.data(x,y) == 0;
         size[0] = w;
         size[1] = h;
         return 1;
@@ -46,9 +47,16 @@ extern "C" API int moi_codes_read(const Byte* src, int n, int w, int h, int stri
         auto code = ReadBarcode(view, settings);
         if (!code.isValid()) return 0;
         auto value = code.text(TextMode::Plain);
+        auto detected = code.format();
+        if (detected == Format::UPCE) value = code.extra(BarcodeExtra::UPCE);
+        // UPC-A and a leading-zero EAN-13 have identical bars.
+        if (detected == Format::EAN13 && value.size() == 13 && value.front() == '0') {
+            detected = Format::UPCA;
+            value.erase(0,1);
+        }
         if (value.size() > static_cast<size_t>(cap)) return -1;
         for (int i = 0; i < 7; ++i) {
-            if (code.format() != formats[i] && !(i == 0 && code.symbology() == Format::QRCode)) continue;
+            if (detected != formats[i] && !(i == 0 && code.symbology() == Format::QRCode)) continue;
             *kind = i;
             std::memcpy(text,value.data(),value.size());
             return static_cast<int>(value.size());
