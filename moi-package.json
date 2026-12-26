@@ -1,0 +1,106 @@
+{
+  "name": "moi-barcode",
+  "version": "0.1.0",
+  "native": {
+    "abi": 2,
+    "sdk": {
+      "min": "2.9.0",
+      "before": "3.0.0"
+    },
+    "targets": {
+      "android-arm64-v8a": {
+        "archives": [
+          {
+            "url": "https://github.com/moi-meta/moi-barcode/releases/download/v0.1.0/moi-barcode-android-arm64-v8a-0.1.0.zip",
+            "sha256": "6c60da3a9126a4ac7894e96f4a0c70d97a6fad17ce36447530f684a01e0adab8",
+            "files": {
+              "libmoicodes.so": "runtime/libmoicodes.so",
+              "zueci.txt": "notice/zueci.txt",
+              "zxing.txt": "notice/zxing.txt"
+            }
+          }
+        ],
+        "links": [
+          "libmoicodes.so"
+        ]
+      },
+      "android-x86_64": {
+        "archives": [
+          {
+            "url": "https://github.com/moi-meta/moi-barcode/releases/download/v0.1.0/moi-barcode-android-x86_64-0.1.0.zip",
+            "sha256": "e284a85434d359398356413a828348c45c201247d8d76ac4a47c028aa2372934",
+            "files": {
+              "libmoicodes.so": "runtime/libmoicodes.so",
+              "zueci.txt": "notice/zueci.txt",
+              "zxing.txt": "notice/zxing.txt"
+            }
+          }
+        ],
+        "links": [
+          "libmoicodes.so"
+        ]
+      },
+      "linux-x64": {
+        "archives": [
+          {
+            "url": "https://github.com/moi-meta/moi-barcode/releases/download/v0.1.0/moi-barcode-linux-x64-0.1.0.zip",
+            "sha256": "f3b19e230f6cfb21be400b782589f7ae294ca125a4e79fdd4f7d4668398c260a",
+            "files": {
+              "libmoicodes.so": "runtime/libmoicodes.so",
+              "zueci.txt": "notice/zueci.txt",
+              "zxing.txt": "notice/zxing.txt"
+            }
+          }
+        ],
+        "links": [
+          "libmoicodes.so"
+        ]
+      },
+      "macos-arm64": {
+        "archives": [
+          {
+            "url": "https://github.com/moi-meta/moi-barcode/releases/download/v0.1.0/moi-barcode-macos-arm64-0.1.0.zip",
+            "sha256": "3a924781dbe448e07e7c03fe2bf52a66da8b46f510b338b85f06a8677d2975a3",
+            "files": {
+              "libmoicodes.dylib": "runtime/libmoicodes.dylib",
+              "zueci.txt": "notice/zueci.txt",
+              "zxing.txt": "notice/zxing.txt"
+            }
+          }
+        ]
+      },
+      "macos-x64": {
+        "archives": [
+          {
+            "url": "https://github.com/moi-meta/moi-barcode/releases/download/v0.1.0/moi-barcode-macos-x64-0.1.0.zip",
+            "sha256": "4d0fbc05d136783e90b00de5b5117091bfaede2573ba6e0a328e4572ed8f2344",
+            "files": {
+              "libmoicodes.dylib": "runtime/libmoicodes.dylib",
+              "zueci.txt": "notice/zueci.txt",
+              "zxing.txt": "notice/zxing.txt"
+            }
+          }
+        ]
+      },
+      "windows-x64": {
+        "archives": [
+          {
+            "url": "https://github.com/moi-meta/moi-barcode/releases/download/v0.1.0/moi-barcode-windows-x64-0.1.0.zip",
+            "sha256": "6f2b08a0e1d6b5341fdbb4413d8db39323e50975c42c555205bdb282995d2e06",
+            "files": {
+              "moicodes.dll": "runtime/moicodes.dll",
+              "zueci.txt": "notice/zueci.txt",
+              "zxing.txt": "notice/zxing.txt"
+            }
+          }
+        ],
+        "exports": {
+          "moicodes.dll": [
+            "moi_codes_make",
+            "moi_codes_read"
+          ]
+        }
+      }
+    }
+  }
+}

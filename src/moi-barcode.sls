@@ -1,0 +1,80 @@
+(library (moi-barcode)
+  (export make-code read-code read-frame read-preview)
+  (import (chezscheme) (prefix (moi canvas) c:) (prefix (moi layout) l:))
+  (define encode (foreign-procedure "moi_codes_make" (int u8* int int u8* int u8*) int))
+  (define decode (foreign-procedure "moi_codes_read" (u8* int int int int int u8* int u8*) int))
+  (define kinds '(qr data-matrix code128 ean8 ean13 upca upce))
+  (define (index-of name options)
+    (let ([entry (memq name options)])
+      (if entry (- (length options) (length entry))
+          (error 'barcode "unsupported option" name options))))
+  (define (valid-size? width height)
+    (and (fixnum? width) (fixnum? height) (positive? width) (positive? height)
+         (<= (* width height) 2097152)))
+  (define (margin kind)
+    (case kind [(qr) 4] [(data-matrix) 2] [else 12]))
+  (define (validate kind text)
+    (unless (and (string? text) (<= 1 (string-length text) 4096)
+                 (case kind
+                   [(qr data-matrix) #t]
+                   [(code128) (and (<= (string-length text) 80)
+                                   (for-all (lambda (c) (<= 32 (char->integer c) 126)) (string->list text)))]
+                   [else (and (= (string-length text) (case kind [(ean13) 13] [(upca) 12] [else 8]))
+                              (for-all (lambda (c) (char<=? #\0 c #\9)) (string->list text)))]))
+      (error 'make-code "invalid text for barcode format" kind)))
+  (define (paint bits cols rows module dark light quiet)
+    (define w (* module (+ cols quiet quiet)))
+    (define h (* module (+ rows quiet quiet)))
+    (unless (valid-size? w h) (error 'make-code "code exceeds two megapixels"))
+    (let ([dst (make-bytevector (* w h 4))] [fg (+ (* dark 256) 255)] [bg (+ (* light 256) 255)])
+      (do ([y (- quiet) (+ y 1)]) ((= y (+ rows quiet)))
+        (let ([row (* 4 w module (+ y quiet))])
+          (do ([x (- quiet) (+ x 1)]) ((= x (+ cols quiet)))
+            (let ([color (if (and (<= 0 x) (< x cols) (<= 0 y) (< y rows)
+                                  (positive? (bytevector-u8-ref bits (+ x (* cols y))))) fg bg)])
+              (do ([k 0 (+ k 1)]) ((= k module))
+                (bytevector-u32-set! dst (+ row (* 4 (+ (* (+ x quiet) module) k))) color (endianness big)))))
+          (do ([k 1 (+ k 1)]) ((= k module))
+            (bytevector-copy! dst row dst (+ row (* k w 4)) (* w 4)))))
+      (c:make-bitmap w h dst)))
+  (define make-code
+    (case-lambda
+      [(kind text) (make-code kind text 4)]
+      [(kind text module) (make-code kind text module 0 #xffffff)]
+      [(kind text module foreground background) (make-code kind text module foreground background 'medium)]
+      [(kind text module foreground background level)
+       (make-code kind text module foreground background level (margin kind))]
+      [(kind text module foreground background level quiet)
+       (define id (index-of kind kinds))
+       (define ec (index-of level '(low medium quartile high)))
+       (unless (and (fixnum? module) (<= 1 module 64) (fixnum? quiet) (<= (margin kind) quiet 256)
+                    (for-all (lambda (v) (and (fixnum? v) (<= 0 v #xffffff))) (list foreground background))
+                    (not (= foreground background)) (or (= id 0) (= ec 1)))
+         (error 'make-code "invalid module scale, colors, quiet zone or correction"))
+       (validate kind text)
+       (let ([bytes (string->utf8 text)] [size (make-bytevector 8)] [bits (make-bytevector 131072)])
+         (when (zero? (encode id bytes (bytevector-length bytes) ec bits (bytevector-length bits) size))
+           (error 'make-code "text cannot be encoded with these options" kind))
+         (paint bits (bytevector-s32-native-ref size 0) (bytevector-s32-native-ref size 4)
+                module foreground background quiet))]))
+
+  (define (read-frame bytes width height stride format)
+    (define channels (case format [(gray) 1] [(rgba) 4] [else (error 'read-frame "expected gray or rgba")]))
+    (unless (and (valid-size? width height) (bytevector? bytes) (fixnum? stride)
+                 (>= stride (* channels width)) (<= (* height stride) (bytevector-length bytes) 16777216))
+      (error 'read-frame "invalid frame size, stride or byte count"))
+    (let* ([out (make-bytevector 16384)] [tag (make-bytevector 4)]
+           [n (decode bytes (bytevector-length bytes) width height stride channels out (bytevector-length out) tag)])
+      (cond [(zero? n) #f] [(negative? n) (error 'read-frame "reader failure")]
+            [else
+             (let ([result (make-bytevector n)])
+               (bytevector-copy! out 0 result 0 n)
+               (vector (list-ref kinds (bytevector-s32-native-ref tag 0)) (utf8->string result)))])))
+  (define (read-code bitmap)
+    (let* ([box (c:image-size bitmap)] [w (l:width box)])
+      (read-frame (c:bitmap-rgba bitmap) w (l:height box) (* 4 w) 'rgba)))
+  (define (read-preview width height)
+    (let* ([ready? #f]
+           [image (c:render-to-bitmap width height
+                    (lambda () (set! ready? (c:camera-preview (c:viewport)))))])
+      (and ready? (read-code image)))))

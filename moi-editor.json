@@ -1,0 +1,103 @@
+{
+  "schema": 2,
+  "libraries": {
+    "moi-barcode": {
+      "make-code": {
+        "summary": "Render a symbol in whole modules with a protected quiet zone. Default module size is four pixels.",
+        "returns": "A canvas bitmap. Raises for unsupported text, unsafe dimensions, invalid checksums or options.",
+        "example": "(@ :qr \"Café\" 6 #x102030 #xffffff :high)",
+        "parameters": {
+          "kind": {
+            "type": "symbol",
+            "description": "Choose :qr, :data-matrix, :code128, :ean8, :ean13, :upca or :upce."
+          },
+          "text": {
+            "type": "string",
+            "description": "UTF-8 text. Retail symbols require a decimal string with its check digit."
+          },
+          "module": {
+            "type": "integer",
+            "description": "Pixels per module from 1 to 64."
+          },
+          "foreground": {
+            "type": "integer",
+            "description": "Dark RGB color from 0 through #xffffff."
+          },
+          "background": {
+            "type": "integer",
+            "description": "Light RGB color distinct from the foreground."
+          },
+          "level": {
+            "type": "symbol",
+            "description": "QR correction :low, :medium, :quartile or :high. Use :medium for other formats."
+          },
+          "quiet": {
+            "type": "integer",
+            "description": "Blank modules on each side. Minimum 4 for QR, 2 for Data Matrix and 12 for linear formats."
+          }
+        },
+        "platforms": "Windows x64, Linux x64, macOS Apple silicon and Intel, and Android ARM64 and x86-64.",
+        "since": "0.1.0"
+      },
+      "read-code": {
+        "summary": "Read the first supported symbol from a canvas bitmap without using a file.",
+        "returns": "A vector of format symbol and decoded text, or #f when no supported code is detected.",
+        "example": "(@ bitmap)",
+        "parameters": {
+          "bitmap": {
+            "type": "bitmap",
+            "description": "Source moi canvas bitmap."
+          }
+        },
+        "platforms": "Windows x64, Linux x64, macOS Apple silicon and Intel, and Android ARM64 and x86-64.",
+        "since": "0.1.0"
+      },
+      "read-frame": {
+        "summary": "Scan a bytevector containing RGBA8 or grayscale rows, including padded camera frames.",
+        "returns": "A vector of format and text or #f if no symbol is present. Raises for invalid dimensions or packing.",
+        "example": "(@ bytes 640 480 640 :gray)",
+        "parameters": {
+          "bytes": {
+            "type": "bytevector",
+            "description": "Complete packed frame including row padding."
+          },
+          "width": {
+            "type": "integer",
+            "description": "Positive pixel width. The whole frame must fit 2097152 pixels."
+          },
+          "height": {
+            "type": "integer",
+            "description": "Positive frame height."
+          },
+          "stride": {
+            "type": "integer",
+            "description": "Bytes from one row to the next."
+          },
+          "format": {
+            "type": "symbol",
+            "description": "Either :rgba or :gray."
+          }
+        },
+        "platforms": "Windows x64, Linux x64, macOS Apple silicon and Intel, and Android ARM64 and x86-64.",
+        "since": "0.1.0"
+      },
+      "read-preview": {
+        "summary": "On the render thread, capture the current camera preview at the requested pixel size and scan it once. Your app opens, updates and closes the camera.",
+        "returns": "A vector of format and text, or #f for no frame or no code.",
+        "example": "(@ 640 480)",
+        "parameters": {
+          "width": {
+            "type": "integer",
+            "description": "Positive pixel width. The whole frame must fit 2097152 pixels."
+          },
+          "height": {
+            "type": "integer",
+            "description": "Positive frame height."
+          }
+        },
+        "platforms": "Windows x64, Linux x64, macOS Apple silicon and Intel, and Android ARM64 and x86-64.",
+        "since": "0.1.0"
+      }
+    }
+  }
+}

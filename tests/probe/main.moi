@@ -1,0 +1,46 @@
+(import
+  moi
+  moi/canvas
+  moi/layout
+  (open moi/test)
+  moi-barcode:barcode)
+
+(test "Seven formats decode from their rendered pixels"
+  (for-each (fn [kind text]
+              (def image (barcode/make-code kind text))
+              (expect (barcode/read-code image) => (vector kind text)))
+    '(qr data-matrix code128 ean8 ean13 upca upce)
+    '("سلام Café" "ABC123" "MOI-2026" "96385074" "4006381333931" "036000291452" "04252614")))
+
+(test "QR colors, correction, scale and padded luma frames"
+  (for-each
+    (fn [level]
+      (def image (barcode/make-code :qr "Test 123" 3 #x102030 #xffffff level 5))
+      (def size (canvas/image-size image))
+      (def w (layout/width size))
+      (def pixels (canvas/bitmap-rgba image))
+      (def stride (+ w 7))
+      (def frame (make-bytevector (* w stride) 0))
+      (expect (= 0 (mod w 3)))
+      (expect (= w (layout/height size)))
+      (expect (bytevector-u8-ref pixels 0) => 255)
+      (expect (bytevector-u8-ref pixels (* 4 (+ 15 (* w 15)))) => 16)
+      (let copy [i 0]
+        (when (< i (* w w))
+          (bytevector-u8-set! frame (+ (mod i w) (* stride (quotient i w)))
+            (bytevector-u8-ref pixels (* i 4)))
+          (copy (+ i 1))))
+      (expect (barcode/read-frame frame w w stride :gray) => (vector :qr "Test 123")))
+    '(low medium quartile high)))
+
+(test "Invalid symbols, unsafe buffers and blank frames"
+  (expect-raises error? (barcode/make-code :qr "hello" 3 0 #xffffff :high 2))
+  (expect-raises error? (barcode/make-code :ean13 "4006381333932"))
+  (expect-raises error? (barcode/make-code :upca "00123"))
+  (expect-raises error? (barcode/make-code :code128 "☺"))
+  (expect-raises error? (barcode/make-code :qr "x" 64))
+  (expect-raises error? (barcode/read-frame #vu8(0) 4 4 4 :gray))
+  (expect (barcode/read-frame (make-bytevector 4096 255) 64 64 64 :gray) => #f))
+
+(moi/log-line "PASS package probe")
+(moi/run 0 (fn [model event] model) (fn [model] (moi/clear #x202629)))
