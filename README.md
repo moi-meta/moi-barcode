@@ -2,6 +2,12 @@
 
 Generate and scan QR, Data Matrix, Code 128, EAN-8, EAN-13, UPC-A and UPC-E as canvas bitmaps or camera frames. Install `moi add moi-barcode@0.1.0` with moi 2.9.x or later in the 2.x series.
 
+The original moi 2.9.0 installer predates this package. If your SDK snapshot lacks this pin, install it from the [live registry](https://moi-meta.github.io/moi-registry/?package=moi-barcode).
+
+```sh
+moi add moi-barcode@0.1.0 --registry https://moi-meta.github.io/moi-registry/registry-sdk2.json
+```
+
 ```scheme
 (import
   moi-barcode:barcode
